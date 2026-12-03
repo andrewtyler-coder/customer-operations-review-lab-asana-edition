@@ -25,11 +25,19 @@ class CSWorkspaceCycle:
         self.sod_report = None
         self.engagements = []
         self.drafts = []
+        self._cycle_day = None
 
     def start_day(self, submissions, tasks, baseline, start, cutoff, seen_ids=(),
                   intake_complete=True, tasks_complete=True):
         # Invalidate the previous check before ingesting: a failed refresh cannot look current.
+        # A new day also resets day-scoped completions (check-ins, engagement
+        # proposals, handoff drafts): yesterday's attested completion is never
+        # today's. Open items (unresolved decisions) carry forward separately.
         self.sod_report = None
+        self.check_ins = {}
+        self.engagements = []
+        self.drafts = []
+        self._cycle_day = cutoff[:10]
         self.submissions = list({r['gid']: r.copy() for r in submissions
                                  if r['account_id'] in self.account_ids
                                  and timestamp(r['created_at']) <= timestamp(cutoff)}.values())
@@ -51,9 +59,12 @@ class CSWorkspaceCycle:
     def record_check_in(self, account_id, evidence_id):
         """Caller attests synthetic completion; not inferred from prep or summary."""
         self._check_account(account_id)
+        if self.sod_report is None or self._cycle_day is None:
+            raise ValueError('Start day first; a check-in belongs to a dated cycle')
         if not isinstance(evidence_id, str) or not evidence_id.strip():
             raise ValueError('Completion evidence required')
-        self.check_ins[account_id] = {'evidence_id': evidence_id, 'status': 'caller-attested mock completion'}
+        self.check_ins[account_id] = {'evidence_id': evidence_id, 'recorded_on': self._cycle_day,
+                                      'status': 'caller-attested mock completion'}
 
     def after_engagement(self, account_id, statements):
         self._check_account(account_id)

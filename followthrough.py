@@ -15,6 +15,24 @@ DEFAULT_LADDER = ('first follow-up', 'repeat follow-up', 'final follow-up')
 OPEN_LOOP_KINDS = ('pending_approval', 'promised_follow_up', 'missing_item')
 
 
+def _dedupe_by_evidence(rows, key):
+    """One evidence ID is one record; contradictory versions need a human.
+
+    Import paths can log the same verified row more than once (retried
+    exports, paginated reads). Identical copies collapse to a single record;
+    the same evidence ID with different content is a contradiction a human
+    reconciles, never an extra attempt and never silently averaged.
+    """
+    unique = {}
+    for row in rows:
+        prior = unique.get(row['evidence_id'])
+        if prior is not None and prior != row:
+            raise ValueError('Contradictory versions of evidence ID %r; human reconciles'
+                             % row['evidence_id'])
+        unique[row['evidence_id']] = row
+    return sorted(unique.values(), key=key)
+
+
 def follow_up_cadence(account_ids, touches, responses, ladder=DEFAULT_LADDER):
     """Track verified outreach per account and show the exact step still owed.
 
@@ -22,18 +40,22 @@ def follow_up_cadence(account_ids, touches, responses, ladder=DEFAULT_LADDER):
     evidence_id. responses: verified inbound replies, rows with account_id,
     received_at, evidence_id. Rows without evidence are not counted: an
     unverified touch is not outreach, and an unverified reply does not reset
-    a cycle. Distinguishes a first trigger from repeat follow-up, escalates
-    at the top of the ladder, and stops outreach on a verified response.
+    a cycle. Identical copies of one evidence ID count once; contradictory
+    versions of one ID are rejected for human reconciliation. Distinguishes
+    a first trigger from repeat follow-up, escalates at the top of the
+    ladder, and stops outreach on a verified response.
     Proposes status changes for human approval; changes nothing itself.
     """
     if not ladder:
         raise ValueError('Ladder must define at least one step')
     results, proposals = [], []
     for account_id in account_ids:
-        acct_touches = sorted((t for t in touches if t['account_id'] == account_id and t.get('evidence_id')),
-                              key=lambda t: timestamp(t['sent_at']))
-        acct_responses = sorted((r for r in responses if r['account_id'] == account_id and r.get('evidence_id')),
-                                key=lambda r: timestamp(r['received_at']))
+        acct_touches = _dedupe_by_evidence(
+            (t for t in touches if t['account_id'] == account_id and t.get('evidence_id')),
+            key=lambda t: timestamp(t['sent_at']))
+        acct_responses = _dedupe_by_evidence(
+            (r for r in responses if r['account_id'] == account_id and r.get('evidence_id')),
+            key=lambda r: timestamp(r['received_at']))
         last_response = acct_responses[-1] if acct_responses else None
         cycle_touches = [t for t in acct_touches
                          if last_response is None or timestamp(t['sent_at']) > timestamp(last_response['received_at'])]

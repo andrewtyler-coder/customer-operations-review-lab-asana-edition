@@ -1,6 +1,6 @@
 # Agent onboarding
 
-This repository is a company-neutral customer operations demonstration built on Asana concepts. Begin with `README.md`, then `docs/ARCHITECTURE.md` and `docs/AGENT_GUIDE.md`. It is not an Asana integration, not affiliated with Asana, and not a grant of permission to access any workspace.
+This repository is a company-neutral customer operations demonstration built on Asana concepts. Begin with `README.md`, then `docs/ARCHITECTURE.md` and `docs/AGENT_GUIDE.md`. It is not an Asana integration, not affiliated with Asana, and not a grant of permission to access any workspace. The core cycle is fully synthetic and offline; the separate `asana_mcp.py` spike is a documented, read-only trial adapter with no write path and no grant of workspace access.
 
 ## Cold start
 

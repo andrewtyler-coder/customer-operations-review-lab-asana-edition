@@ -196,3 +196,37 @@ class IntakeTests(unittest.TestCase):
 if __name__ == '__main__':
     unittest.main()
 
+
+class DayReuseTests(unittest.TestCase):
+    def test_check_in_does_not_carry_into_next_day(self):
+        # Reusing one instance across days must not show yesterday's attested
+        # check-in as today's completion.
+        c = make_cycle()
+        c.record_check_in('account-demo', 'day-one-note')
+        self.assertEqual(c.end_day()['check_ins_not_verified'], [])
+        c.start_day([], [], [], '2030-01-02T00:00:00Z', '2030-01-03T00:00:00Z')
+        out = c.end_day()
+        self.assertEqual(out['check_ins_not_verified'], ['account-demo'])
+        self.assertNotIn('account-demo', out['check_ins'])
+
+    def test_check_in_is_dated(self):
+        c = make_cycle()
+        c.record_check_in('account-demo', 'day-one-note')
+        entry = c.end_day()['check_ins']['account-demo']
+        self.assertEqual(entry['recorded_on'], '2030-01-02')
+
+    def test_open_items_carry_while_daily_completions_reset(self):
+        c = make_cycle()
+        c.record_check_in('account-demo', 'day-one-note')
+        c.set_drafts([dict(id='d1', account_id='account-demo', kind='comment', text='Day one')])
+        c.after_engagement('account-demo', [dict(account_id='account-demo', kind='commitment',
+                                                 owner='Demo CSM', evidence_id='ev-1',
+                                                 text='Send recap', due_on='2030-01-04')])
+        c.start_day([], [], [], '2030-01-02T00:00:00Z', '2030-01-03T00:00:00Z')
+        out = c.end_day()
+        # Open items carry forward...
+        self.assertEqual(out['unresolved_decisions'][0]['question'], 'Approve?')
+        # ...but yesterday's completions, drafts and engagement proposals do not.
+        self.assertEqual(out['check_ins'], {})
+        self.assertEqual(out['handoff_manifest']['count'], 0)
+        self.assertEqual(out['engagement_proposals'], [])

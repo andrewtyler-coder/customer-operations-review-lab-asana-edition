@@ -99,6 +99,7 @@
     "check_ins": {
       "account-demo": {
         "evidence_id": "demo-note",
+        "recorded_on": "2030-01-02",
         "status": "caller-attested mock completion"
       }
     },

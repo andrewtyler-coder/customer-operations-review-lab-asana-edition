@@ -202,3 +202,19 @@ class VerifyCloseoutTest(unittest.TestCase):
 if __name__ == '__main__':
     unittest.main()
 
+
+class FollowUpCadenceDedupTest(unittest.TestCase):
+    def test_duplicate_copies_of_one_touch_count_once(self):
+        # Three logged copies of the same verified outreach (one evidence ID)
+        # are one attempt, not three; the ladder must not exhaust early.
+        copies = [touch('a1', 1, 't1'), touch('a1', 1, 't1'), touch('a1', 1, 't1')]
+        result = follow_up_cadence(['a1'], copies, [])
+        entry = result['accounts'][0]
+        self.assertEqual(entry['attempts'], 1)
+        self.assertEqual(entry['outreach_owed'], DEFAULT_LADDER[1])
+        self.assertEqual(result['status_change_proposals'], [])
+
+    def test_contradictory_copies_of_one_evidence_id_rejected(self):
+        # Same evidence ID, different content: a human reconciles; never averaged.
+        with self.assertRaises(ValueError):
+            follow_up_cadence(['a1'], [touch('a1', 1, 't1'), touch('a1', 2, 't1')], [])
