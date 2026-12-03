@@ -17,6 +17,7 @@ python3 workflow.py
 python3 demo_operations.py
 python3 demo_system.py
 python3 demo_followthrough.py
+python3 demo_mcp_spike.py --selftest
 python3 -m unittest discover -s tests -v
 ```
 
@@ -42,6 +43,7 @@ Expected demonstration: one proposed custom-field update, one account with no ev
 - An open-loop carryover queue that keeps pending approvals, promised follow-ups and missing items visible with owner and due date until verified completion.
 - Submit-once closeout verification: the saved record is checked before a closeout counts, and resubmission on doubt is blocked as a duplicate risk.
 - End-of-day handoff narratives (comment and status-update drafts) that are recomputed from current drafts and never auto-posted.
+- A read-only spike adapter for Asana's hosted MCP server (OAuth + PKCE, structural refusal of every write tool) that maps real tasks and custom fields into the local record contract - see [the spike record](docs/ASANA_MCP_SPIKE.md). The spike proves the integration path only; the core cycle still runs entirely offline.
 
 ## Portfolio positioning
 
@@ -53,7 +55,7 @@ See [case study template](docs/CASE_STUDY.md), [architecture and limitations](do
 
 ## Current boundaries
 
-No Asana API, MCP server, OAuth, webhooks, LLM calls, persistent storage, concurrency support or real notifications. The approval method is a test interface, **not** secure human authentication. Audit records are in memory and not tamper-resistant. The capability mapping is a rules-of-thumb proposal, not a purchasing or architecture recommendation. No production-readiness or legal clearance is claimed. No open-source license has been selected; decide ownership and licensing before public distribution.
+The core cycle has no Asana API, MCP server, OAuth, webhooks, LLM calls, persistent storage, concurrency support or real notifications. A separate, strictly read-only MCP spike adapter (`asana_mcp.py`, see [docs/ASANA_MCP_SPIKE.md](docs/ASANA_MCP_SPIKE.md)) proved the connection path against Asana's hosted MCP server on 2026-12-02; it has no write path, no durable token storage and no pagination handling, and it is not part of the offline cycle. The approval method is a test interface, **not** secure human authentication. Audit records are in memory and not tamper-resistant. The capability mapping is a rules-of-thumb proposal, not a purchasing or architecture recommendation. No production-readiness or legal clearance is claimed. No open-source license has been selected; decide ownership and licensing before public distribution.
 
 ## Cold start and expansion
 

@@ -24,6 +24,7 @@ This package includes a complete **synthetic local CS workspace cycle** on Asana
 
 ## Demonstrations
 
+- `python3 demo_mcp_spike.py --selftest`: the read-only Asana MCP spike adapter against an in-memory server double. The live read-only proof and its limits are recorded in [ASANA_MCP_SPIKE.md](ASANA_MCP_SPIKE.md); the core cycle above still runs entirely offline.
 - `python3 workflow.py`: reconciliation proposals and the exception queue only.
 - `python3 demo_operations.py`: deterministic local planning helpers including triage, portfolio health, capability mapping and adoption benchmarks.
 - `python3 demo_system.py`: full synthetic cycle across the local components.
@@ -38,7 +39,7 @@ A completed summary does not complete a check-in. The local system records check
 
 1. Run the entire offline cycle and inspect tests and outputs.
 2. Complete the book-of-business configuration checklist in OPERATING_PLAYBOOK.md.
-3. Implement read-only sandbox adapters (Asana MCP server or REST API) and test identity, pagination, timestamp boundaries and failed reads.
+3. Implement read-only sandbox adapters (Asana MCP server or REST API) and test identity, pagination, timestamp boundaries and failed reads. The MCP spike in [ASANA_MCP_SPIKE.md](ASANA_MCP_SPIKE.md) completed this step's first pass on 2026-12-02; pagination and durable token storage remain open.
 4. Produce reviewable proposals from sandbox evidence. Test conflicting values, ambiguous matches, missing pages, stale data, and duplicates.
 5. Implement a separate write adapter with explicit authorization, durable audit state, readback, concurrency protection, and uncertain-outcome handling.
 6. Run a small approved pilot and reconcile every outcome. Expand only after review of failures and coverage.

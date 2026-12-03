@@ -1,0 +1,4 @@
+[selftest] server: https://mcp.asana.com/v2/mcp
+[selftest] tools exposed: 3; usable read tools: 2; unrecognized (stay blocked): 1
+[selftest] tasks returned: 1
+[selftest] mapped one task: gid present=True; custom fields=2 (1 with values)
